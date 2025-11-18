@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subway Surf Web — Estável</title>
+    <style>
+        body {
+            margin: 0;
+            background: #111;
+            color: white;
+            text-align: center;
+            font-family: Arial;
+        }
+
+        #gameCanvas {
+            background: #0a0a0a;
+            width: 100%;
+            max-width: 900px;
+            height: 450px;
+            border: 3px solid white;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Subway Surf — Versão Web</h1>
+
+<canvas id="gameCanvas" width="900" height="450"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Trilhos
+const lanes = [-120, 0, 120];
+
+// Jogador
+let player = {
+    lane: 1,
+    y: 300,
+    size: 50,
+    jump: 0,
+    jumpSpeed: 0,
+    isJumping: false
+};
+
+// Obstáculos
+let obstacles = [];
+let gameSpeed = 7;
+
+// Criar obstáculos a cada intervalo
+setInterval(() => {
+    obstacles.push({
+        lane: Math.floor(Math.random() * 3),
+        z: 900
+    });
+}, 1300);
+
+// Controles
+document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" && player.lane > 0) player.lane--;
+    if (e.key === "ArrowRight" && player.lane < 2) player.lane++;
+
+    if (e.key === " " && !player.isJumping) {
+        player.isJumping = true;
+        player.jumpSpeed = 16;
+    }
+});
+
+// Desenhar chão
+function drawGround() {
+    ctx.fillStyle = "#222";
+    ctx.fillRect(0, 260, canvas.width, 200);
+}
+
+// Jogador
+function drawPlayer() {
+    const x = canvas.width/2 + lanes[player.lane];
+    const y = player.y - player.jump;
+
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(x - player.size/2, y - player.size, player.size, player.size);
+}
+
+// Obstáculos
+function drawObstacles() {
+    obstacles.forEach((o, i) => {
+
+        o.z -= gameSpeed;
+
+        // Perspectiva
+        let scale = 200 / (o.z + 200);
+        let size = 60 * scale;
+
+        let x = canvas.width/2 + lanes[o.lane] * scale;
+        let y = 260 + (1 - scale) * 180;
+
+        ctx.fillStyle = "red";
+        ctx.fillRect(x - size/2, y - size, size, size);
+
+        // Remover quando sai da tela
+        if (o.z < -50) obstacles.splice(i, 1);
+    });
+}
+
+// Pulo
+function updateJump() {
+    if (player.isJumping) {
+        player.jump += player.jumpSpeed;
+        player.jumpSpeed -= 1;
+
+        if (player.jump <= 0) {
+            player.jump = 0;
+            player.isJumping = false;
+        }
+    }
+}
+
+// Colisão
+function checkCollision() {
+    obstacles.forEach(o => {
+        if (o.lane === player.lane && o.z < 80 && player.jump < 40) {
+            alert("💥 Você bateu!");
+            obstacles = [];
+        }
+    });
+}
+
+// Loop
+function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawGround();
+    drawObstacles();
+    drawPlayer();
+
+    updateJump();
+    checkCollision();
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
